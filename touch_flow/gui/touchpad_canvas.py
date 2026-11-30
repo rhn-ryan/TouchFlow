@@ -1,42 +1,71 @@
-"""Touchpad visualizer widget providing real-time tactile and gesture preview."""
+"""macOS-inspired photorealistic Trackpad Visualizer widget."""
 
 from __future__ import annotations
 
 import math
 from typing import Optional
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QRadialGradient,
+)
 from PySide6.QtWidgets import QWidget
 
 
 class TouchpadCanvas(QWidget):
-    """Interactive visual representation of a laptop touchpad."""
+    """Photorealistic Apple-inspired trackpad preview widget with fluid animation."""
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        self.setMinimumSize(320, 220)
+        self.setMinimumSize(360, 260)
 
         # State
         self.active_gesture_type = "swipe"  # swipe, pinch, hold
         self.active_fingers = 3
         self.active_direction = "up"
+        self.active_title = "Mission Control"
         self.animation_step = 0.0
 
-        # Animation timer
+        # Animation timer (smooth 33 FPS)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._step_animation)
         self.timer.start(30)
 
-    def set_gesture_preview(self, gesture_type: str, fingers: int, direction: Optional[str] = None):
-        """Update active gesture visualization."""
+    def set_gesture_preview(
+        self,
+        gesture_type: str,
+        fingers: int,
+        direction: Optional[str] = None,
+        title: Optional[str] = None,
+    ):
+        """Update active gesture visualization without resetting phase if unchanged."""
+        normalized_dir = direction or ""
+        if (
+            self.active_gesture_type == gesture_type
+            and self.active_fingers == fingers
+            and self.active_direction == normalized_dir
+        ):
+            if title:
+                self.active_title = title
+                self.update()
+            return
+
         self.active_gesture_type = gesture_type
         self.active_fingers = fingers
-        self.active_direction = direction or ""
+        self.active_direction = normalized_dir
+        if title:
+            self.active_title = title
         self.animation_step = 0.0
         self.update()
 
     def _step_animation(self):
-        self.animation_step = (self.animation_step + 0.04) % 1.0
+        self.animation_step = (self.animation_step + 0.035) % 1.0
         self.update()
 
     def paintEvent(self, event):
@@ -44,40 +73,64 @@ class TouchpadCanvas(QWidget):
         painter.setRenderHint(QPainter.Antialiasing)
 
         rect = self.rect()
-        margin = 16
+        margin = 18.0
         pad_rect = QRectF(
             rect.left() + margin,
             rect.top() + margin,
-            rect.width() - (margin * 2),
-            rect.height() - (margin * 2),
+            rect.width() - (margin * 2.0),
+            rect.height() - (margin * 2.0),
         )
 
-        # Touchpad body
-        path = QPainterPath()
-        path.addRoundedRect(pad_rect, 14, 14)
-        pad_brush = QBrush(QColor(36, 40, 48))
-        pad_pen = QPen(QColor(60, 68, 80), 1.5)
-        painter.fillPath(path, pad_brush)
-        painter.strokePath(path, pad_pen)
+        # 1. Subtle Outer Drop Shadow
+        shadow_rect = QRectF(pad_rect.x(), pad_rect.y() + 4, pad_rect.width(), pad_rect.height())
+        shadow_path = QPainterPath()
+        shadow_path.addRoundedRect(shadow_rect, 18, 18)
+        painter.fillPath(shadow_path, QColor(0, 0, 0, 80))
 
-        # Bottom physical click zone indicator
-        click_pen = QPen(QColor(50, 56, 68), 1)
-        center_x = pad_rect.center().x()
-        bottom_y = pad_rect.bottom()
-        painter.setPen(click_pen)
-        painter.drawLine(QPointF(center_x, bottom_y - 18), QPointF(center_x, bottom_y))
+        # 2. Aluminum Outer Bezel (Space Gray)
+        bezel_path = QPainterPath()
+        bezel_path.addRoundedRect(pad_rect, 18, 18)
+        bezel_gradient = QLinearGradient(pad_rect.topLeft(), pad_rect.bottomLeft())
+        bezel_gradient.setColorAt(0.0, QColor(48, 48, 54))
+        bezel_gradient.setColorAt(1.0, QColor(28, 28, 32))
+        painter.fillPath(bezel_path, bezel_gradient)
+        painter.strokePath(bezel_path, QPen(QColor(70, 70, 78), 1.2))
 
-        # Center area coordinates
-        cx = pad_rect.center().x()
-        cy = pad_rect.center().y() - 10
+        # 3. Inner Frosted Glass Touchpad Surface
+        inner_margin = 4.0
+        surface_rect = QRectF(
+            pad_rect.left() + inner_margin,
+            pad_rect.top() + inner_margin,
+            pad_rect.width() - (inner_margin * 2.0),
+            pad_rect.height() - (inner_margin * 2.0),
+        )
+        surface_path = QPainterPath()
+        surface_path.addRoundedRect(surface_rect, 14, 14)
 
-        # Calculate animated finger positions based on gesture
+        surface_gradient = QLinearGradient(surface_rect.topLeft(), surface_rect.bottomRight())
+        surface_gradient.setColorAt(0.0, QColor(34, 34, 38))
+        surface_gradient.setColorAt(1.0, QColor(24, 24, 28))
+        painter.fillPath(surface_path, surface_gradient)
+        painter.strokePath(surface_path, QPen(QColor(50, 50, 56), 1.0))
+
+        # 4. Subtle Bottom Click Zone Divider Line
+        center_x = surface_rect.center().x()
+        bottom_y = surface_rect.bottom()
+        painter.setPen(QPen(QColor(42, 42, 48), 1.0))
+        painter.drawLine(QPointF(center_x, bottom_y - 12), QPointF(center_x, bottom_y - 2))
+
+        # 5. Dynamic Gesture Motion
+        cx = surface_rect.center().x()
+        cy = surface_rect.center().y() + 6.0
+
         offset_x = 0.0
         offset_y = 0.0
         scale = 1.0
+        pulse = 0.0
 
+        sin_val = math.sin(self.animation_step * math.pi)
         if self.active_gesture_type == "swipe":
-            delta = math.sin(self.animation_step * math.pi) * 35
+            delta = sin_val * 42.0
             if self.active_direction == "up":
                 offset_y = -delta
             elif self.active_direction == "down":
@@ -87,37 +140,56 @@ class TouchpadCanvas(QWidget):
             elif self.active_direction == "right":
                 offset_x = delta
         elif self.active_gesture_type == "pinch":
-            delta = math.sin(self.animation_step * math.pi) * 0.4
+            delta = sin_val * 0.45
             if self.active_direction == "out":
                 scale = 1.0 + delta
             elif self.active_direction == "in":
                 scale = 1.0 - (delta * 0.5)
+        elif self.active_gesture_type == "hold":
+            pulse = sin_val * 5.0
 
-        # Draw finger contact points
-        finger_color = QColor(0, 190, 255, 220)
-        finger_pen = QPen(QColor(255, 255, 255, 200), 1.5)
-        painter.setBrush(QBrush(finger_color))
-        painter.setPen(finger_pen)
-
-        radius = 12.0
-        num_fingers = max(1, min(self.active_fingers, 4))
-        spacing = 34.0 * scale
+        # 6. Render Fluid Multi-Touch Contact Points (Apple Turquoise / Cyan Glow)
+        num_fingers = max(1, min(self.active_fingers, 5))
+        radius = 12.0 if num_fingers < 5 else 10.0
+        spacing = (36.0 if num_fingers < 5 else 28.0) * scale
 
         start_x = cx + offset_x - ((num_fingers - 1) * spacing / 2.0)
         for i in range(num_fingers):
             fx = start_x + (i * spacing)
             fy = cy + offset_y
+
+            # Outer Ripple Aura
+            radial_aura = QRadialGradient(QPointF(fx, fy), radius + 12.0 + pulse)
+            radial_aura.setColorAt(0.0, QColor(10, 132, 255, 90))
+            radial_aura.setColorAt(0.6, QColor(10, 132, 255, 30))
+            radial_aura.setColorAt(1.0, QColor(10, 132, 255, 0))
+            painter.setBrush(QBrush(radial_aura))
+            painter.setPen(Qt.NoPen)
+            painter.drawEllipse(QPointF(fx, fy), radius + 12.0 + pulse, radius + 12.0 + pulse)
+
+            # Core Finger Disc
+            disc_gradient = QRadialGradient(QPointF(fx, fy), radius)
+            disc_gradient.setColorAt(0.0, QColor(255, 255, 255, 250))
+            disc_gradient.setColorAt(0.5, QColor(90, 200, 250, 240))
+            disc_gradient.setColorAt(1.0, QColor(10, 132, 255, 220))
+            painter.setBrush(QBrush(disc_gradient))
+            painter.setPen(QPen(QColor(255, 255, 255, 200), 1.5))
             painter.drawEllipse(QPointF(fx, fy), radius, radius)
 
-        # Text label indicating active gesture
-        painter.setPen(QColor(180, 190, 205))
-        font = QFont("Sans-Serif", 10)
-        painter.setFont(font)
-        label_text = f"{self.active_fingers}-Finger {self.active_gesture_type.capitalize()}"
+        # 7. Sleek Apple-Style Top Pill Label
+        header_text = f"{self.active_fingers}-Finger {self.active_gesture_type.capitalize()}"
         if self.active_direction:
-            label_text += f" ({self.active_direction.capitalize()})"
-        painter.drawText(
-            QRectF(pad_rect.left(), pad_rect.top() + 10, pad_rect.width(), 24),
-            Qt.AlignCenter,
-            label_text,
-        )
+            header_text += f" {self.active_direction.capitalize()}"
+        if self.active_title:
+            header_text = f"{self.active_title} • {header_text}"
+
+        pill_rect = QRectF(surface_rect.left() + 20, surface_rect.top() + 12, surface_rect.width() - 40, 28)
+        pill_path = QPainterPath()
+        pill_path.addRoundedRect(pill_rect, 14, 14)
+        painter.fillPath(pill_path, QColor(18, 18, 22, 180))
+        painter.strokePath(pill_path, QPen(QColor(255, 255, 255, 25), 1.0))
+
+        painter.setPen(QColor(235, 235, 240))
+        font = QFont("-apple-system", 10, QFont.Medium)
+        painter.setFont(font)
+        painter.drawText(pill_rect, Qt.AlignCenter, header_text)

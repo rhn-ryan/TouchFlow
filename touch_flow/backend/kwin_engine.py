@@ -16,14 +16,12 @@ import yaml
 class GestureAction:
     """Action executed on gesture trigger."""
 
-    kind: str  # "plasma_shortcut", "command", "dbus"
+    kind: str  # "plasma_shortcut", "command", "dbus", "shortcut"
     target: str  # e.g. "kwin,Window Quick Tile Left" or "/usr/bin/firefox"
 
     def to_dict(self) -> dict[str, str]:
-        if self.kind == "plasma_shortcut":
-            return {"plasma_shortcut": self.target}
-        elif self.kind == "command":
-            return {"command": self.target}
+        if self.kind in ("plasma_shortcut", "command", "dbus", "shortcut"):
+            return {self.kind: self.target}
         return {"action": self.target}
 
     @classmethod

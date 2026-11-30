@@ -16,6 +16,7 @@ from typing import Optional
 from touch_flow.backend.conflict_detector import ConflictDetector
 from touch_flow.backend.detector import detect_desktop_environment, detect_touchpads
 from touch_flow.backend.profile_manager import ProfileManager
+from touch_flow.backend.setup_manager import PACKAGE_MANAGER_HINTS, SystemSetupManager
 
 
 def main() -> int:
@@ -49,6 +50,16 @@ def main() -> int:
         help="Print detected touchpad and desktop environment information",
     )
     parser.add_argument(
+        "--doctor",
+        action="store_true",
+        help="Run system dependency, compositor, and conflict diagnostics",
+    )
+    parser.add_argument(
+        "--setup",
+        action="store_true",
+        help="Install desktop entry, icon, and systemd user service integration",
+    )
+    parser.add_argument(
         "--gui",
         action="store_true",
         help="Launch graphical configuration interface (default if no args)",
@@ -57,6 +68,26 @@ def main() -> int:
     args = parser.parse_args()
     pm = ProfileManager()
     cd = ConflictDetector()
+    setup_mgr = SystemSetupManager()
+
+    if args.doctor:
+        report = setup_mgr.run_doctor()
+        pm_info = PACKAGE_MANAGER_HINTS.get(report.package_manager, PACKAGE_MANAGER_HINTS["unknown"])
+        print(f"TouchFlow Doctor (Package Manager: {pm_info['name']})")
+        for chk in report.checks:
+            tag = "OK" if chk.ok else "WARN"
+            print(f"  [{tag}] {chk.name}: {chk.detail}")
+            if not chk.ok and chk.fix_hint:
+                print(f"         Fix: {chk.fix_hint}")
+        return 0 if report.all_ok else 1
+
+    if args.setup:
+        paths = setup_mgr.install_desktop_integration()
+        print("TouchFlow desktop integration installed:")
+        print(f"  Desktop Entry: {paths['desktop']}")
+        print(f"  Icon:          {paths['icon']}")
+        print(f"  Systemd Unit:  {paths['service']}")
+        return 0
 
     if args.status:
         env = detect_desktop_environment()

@@ -66,3 +66,37 @@ def test_save_rules(tmp_path: Path):
     assert len(loaded) == 1
     assert loaded[0].direction == "down"
     assert loaded[0].actions[0].target == "kwin,Show Desktop"
+
+
+def test_custom_action_kinds_roundtrip(tmp_path: Path):
+    cfg = tmp_path / "custom.yaml"
+    engine = KWinInputActionsEngine(config_path=cfg)
+
+    rules = [
+        GestureRule(
+            gesture_type="swipe",
+            fingers=3,
+            direction="up",
+            actions=[GestureAction(kind="command", target="/usr/bin/konsole")],
+        ),
+        GestureRule(
+            gesture_type="swipe",
+            fingers=4,
+            direction="left",
+            actions=[GestureAction(kind="dbus", target="org.kde.KWin /KWin org.kde.KWin.showOverview")],
+        ),
+        GestureRule(
+            gesture_type="hold",
+            fingers=4,
+            actions=[GestureAction(kind="shortcut", target="Ctrl+Alt+T")],
+        ),
+    ]
+
+    assert engine.save_rules(rules, backup=False) is True
+    loaded = engine.load_rules()
+    assert len(loaded) == 3
+    assert loaded[0].actions[0] == GestureAction(kind="command", target="/usr/bin/konsole")
+    assert loaded[1].actions[0] == GestureAction(
+        kind="dbus", target="org.kde.KWin /KWin org.kde.KWin.showOverview"
+    )
+    assert loaded[2].actions[0] == GestureAction(kind="shortcut", target="Ctrl+Alt+T")

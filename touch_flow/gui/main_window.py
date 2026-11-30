@@ -1,61 +1,51 @@
-"""Modern ergonomic main window for TouchFlow."""
+"""macOS-inspired Trackpad Settings primary window for TouchFlow."""
 
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from typing import Dict, List, Optional
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont, QIcon
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication,
+    QButtonGroup,
     QComboBox,
+    QDialog,
+    QFileDialog,
     QFrame,
-    QGridLayout,
-    QGroupBox,
     QHBoxLayout,
     QInputDialog,
     QLabel,
-    QLineEdit,
     QMainWindow,
     QMessageBox,
     QPushButton,
     QScrollArea,
-    QStatusBar,
+    QSplitter,
     QVBoxLayout,
     QWidget,
 )
 
+from touch_flow.backend.action_catalog import validate_rules
 from touch_flow.backend.conflict_detector import ConflictDetector, ConflictIssue
 from touch_flow.backend.detector import detect_desktop_environment, detect_touchpads
 from touch_flow.backend.kwin_engine import GestureAction, GestureRule
+from touch_flow.backend.presets import get_macos_preset
 from touch_flow.backend.profile_manager import GestureProfile, ProfileManager
+from touch_flow.gui.gesture_widgets import AddGestureDialog, GestureRuleCard
+from touch_flow.gui.macos_theme import MACOS_DARK_QSS
 from touch_flow.gui.touchpad_canvas import TouchpadCanvas
-
-AVAILABLE_ACTIONS = [
-    ("None / Disabled", None),
-    ("Overview / Mission Control", "kwin,Overview"),
-    ("Walk Through Windows (Alt-Tab)", "kwin,Walk Through Windows"),
-    ("Window Quick Tile Left", "kwin,Window Quick Tile Left"),
-    ("Window Quick Tile Right", "kwin,Window Quick Tile Right"),
-    ("Window Maximize", "kwin,Window Maximize"),
-    ("Window Restore", "kwin,Window Restore"),
-    ("Window Minimize", "kwin,Window Minimize"),
-    ("Show Desktop", "kwin,Show Desktop"),
-    ("Window Fullscreen", "kwin,Window Fullscreen"),
-    ("Switch Desktop to Right", "kwin,Switch One Desktop to the Right"),
-    ("Switch Desktop to Left", "kwin,Switch One Desktop to the Left"),
-    ("Lock Session", "ksmserver,Lock Session"),
-]
 
 
 class TouchFlowMainWindow(QMainWindow):
-    """Primary application window with card layout and visual touchpad."""
+    """Primary application window with macOS Trackpad Settings aesthetic."""
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        self.setWindowTitle("TouchFlow - Linux Multi-Touch Gesture Manager")
-        self.resize(920, 680)
-        self.setMinimumSize(800, 560)
+        self.setWindowTitle("TouchFlow - Trackpad & Gestures")
+        self.resize(1000, 680)
+        self.setMinimumSize(880, 580)
+        self.setStyleSheet(MACOS_DARK_QSS)
 
         # Initialize engines
         self.profile_manager = ProfileManager()
@@ -65,144 +55,225 @@ class TouchFlowMainWindow(QMainWindow):
 
         # State
         self.current_profile: GestureProfile = self.profile_manager.get_current_active_profile()
-        self.rule_combos: Dict[str, QComboBox] = {}
+        self.rule_cards: List[GestureRuleCard] = []
+        self.current_filter_category = "all"  # "window", "desktop", "custom", "all"
 
         self._setup_ui()
         self._load_profile_into_ui(self.current_profile)
+
+    @property
+    def rule_combos(self) -> Dict[str, QComboBox]:
+        combos = {}
+        for card in self.rule_cards:
+            key = f"{card.fingers}_{card.gesture_type}"
+            if card.direction:
+                key += f"_{card.direction}"
+            combos[key] = card.combo
+        return combos
 
     def _setup_ui(self):
         central = QWidget(self)
         self.setCentralWidget(central)
         main_layout = QVBoxLayout(central)
-        main_layout.setContentsMargins(18, 18, 18, 18)
-        main_layout.setSpacing(14)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
 
-        # 1. Header Bar
-        header_layout = QHBoxLayout()
+        # 1. macOS Header Bar
+        header = QFrame()
+        header.setObjectName("headerBar")
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(20, 14, 20, 14)
+        header_layout.setSpacing(16)
+
         title_box = QVBoxLayout()
-        title_lbl = QLabel("TouchFlow")
-        title_lbl.setFont(QFont("Sans-Serif", 16, QFont.Bold))
-        subtitle_lbl = QLabel("Universal Linux Multi-Touch Gesture Control")
-        subtitle_lbl.setStyleSheet("color: #8892b0;")
+        title_box.setSpacing(1)
+        title_lbl = QLabel("Trackpad & Gestures")
+        title_lbl.setFont(QFont("-apple-system", 15, QFont.Bold))
+        title_lbl.setStyleSheet("color: #f5f5f7;")
+
+        tp_name = self.touchpads[0].name if self.touchpads else "Precision Touchpad"
+        if len(tp_name) > 30:
+            tp_name = tp_name[:28] + "..."
+        subtitle_lbl = QLabel(f"{tp_name} • {self.desktop_env.details}")
+        subtitle_lbl.setFont(QFont("-apple-system", 10))
+        subtitle_lbl.setStyleSheet("color: #86868b;")
         title_box.addWidget(title_lbl)
         title_box.addWidget(subtitle_lbl)
         header_layout.addLayout(title_box)
 
         header_layout.addStretch()
 
-        # Hardware & Session Badges
-        tp_name = self.touchpads[0].name if self.touchpads else "Generic Touchpad"
-        if len(tp_name) > 28:
-            tp_name = tp_name[:25] + "..."
+        # macOS Segmented Pill Selector
+        seg_frame = QFrame()
+        seg_frame.setObjectName("segmentedBar")
+        seg_layout = QHBoxLayout(seg_frame)
+        seg_layout.setContentsMargins(3, 3, 3, 3)
+        seg_layout.setSpacing(2)
 
-        env_badge = QLabel(f"🖥️ {self.desktop_env.details}")
-        env_badge.setStyleSheet(
-            "background: #1e293b; color: #38bdf8; padding: 6px 12px; border-radius: 6px; font-weight: 500;"
-        )
-        hw_badge = QLabel(f"🖲️ {tp_name}")
-        hw_badge.setStyleSheet(
-            "background: #1e293b; color: #4ade80; padding: 6px 12px; border-radius: 6px; font-weight: 500;"
-        )
-        header_layout.addWidget(env_badge)
-        header_layout.addWidget(hw_badge)
-        main_layout.addLayout(header_layout)
+        self.seg_group = QButtonGroup(self)
+        self.seg_group.setExclusive(True)
 
-        # 2. Conflict Banner (if any)
+        categories = [
+            ("All Gestures", "all"),
+            ("Window Controls", "window"),
+            ("Desktop & Spaces", "desktop"),
+            ("Custom Studio", "custom"),
+        ]
+
+        for idx, (label, cat_id) in enumerate(categories):
+            btn = QPushButton(label)
+            btn.setProperty("class", "segmentBtn")
+            btn.setCheckable(True)
+            if idx == 0:
+                btn.setChecked(True)
+            btn.toggled.connect(lambda checked, c=cat_id: self._on_filter_changed(c) if checked else None)
+            self.seg_group.addButton(btn, idx)
+            seg_layout.addWidget(btn)
+
+        header_layout.addWidget(seg_frame)
+        main_layout.addWidget(header)
+
+        # 2. Conflict Alert Banner (discreet, clean)
         self.conflict_banner = QFrame()
         self.conflict_banner.setStyleSheet(
-            "background: #451a03; border: 1px solid #b45309; border-radius: 8px; padding: 10px;"
+            "background-color: #382405; border-bottom: 1px solid #ff9f0a; padding: 8px 20px;"
         )
         cb_layout = QHBoxLayout(self.conflict_banner)
+        cb_layout.setContentsMargins(16, 6, 16, 6)
         self.conflict_lbl = QLabel()
-        self.conflict_lbl.setStyleSheet("color: #fef08a; font-weight: 500;")
+        self.conflict_lbl.setStyleSheet("color: #ffd60a; font-size: 12px; font-weight: 500;")
         cb_layout.addWidget(self.conflict_lbl)
         cb_layout.addStretch()
-        self.fix_conflict_btn = QPushButton("1-Click Neutralize")
+        self.fix_conflict_btn = QPushButton("Neutralize Overlapping Daemons")
         self.fix_conflict_btn.setStyleSheet(
-            "background: #d97706; color: white; padding: 6px 14px; border-radius: 6px; font-weight: bold;"
+            "background-color: #ff9f0a; color: #000; border-radius: 5px; padding: 4px 10px; font-weight: 600;"
         )
         self.fix_conflict_btn.clicked.connect(self._on_fix_conflicts)
         cb_layout.addWidget(self.fix_conflict_btn)
         main_layout.addWidget(self.conflict_banner)
         self._check_conflicts()
 
-        # 3. Preset Bar
-        preset_frame = QFrame()
-        preset_frame.setStyleSheet("background: #0f172a; border-radius: 8px; padding: 8px;")
-        pf_layout = QHBoxLayout(preset_frame)
-        pf_lbl = QLabel("Active Profile / Preset:")
-        pf_lbl.setStyleSheet("font-weight: 600; color: #cbd5e1;")
-        pf_layout.addWidget(pf_lbl)
+        # 3. macOS Two-Column Split (Left: Gestures List, Right: Hero Visualizer)
+        body_widget = QWidget()
+        body_layout = QHBoxLayout(body_widget)
+        body_layout.setContentsMargins(20, 16, 20, 16)
+        body_layout.setSpacing(20)
+
+        # Left Column (Gesture List)
+        left_box = QVBoxLayout()
+        left_box.setSpacing(10)
+
+        # Preset & Profile Bar
+        top_filter_bar = QHBoxLayout()
+        top_filter_bar.setSpacing(8)
+
+        pf_lbl = QLabel("Profile:")
+        pf_lbl.setFont(QFont("-apple-system", 11, QFont.Medium))
+        pf_lbl.setStyleSheet("color: #86868b;")
+        top_filter_bar.addWidget(pf_lbl)
 
         self.preset_combo = QComboBox()
-        self.preset_combo.setMinimumWidth(220)
+        self.preset_combo.setMinimumWidth(210)
         self._populate_presets()
         self.preset_combo.currentIndexChanged.connect(self._on_preset_changed)
-        pf_layout.addWidget(self.preset_combo)
+        top_filter_bar.addWidget(self.preset_combo)
 
-        pf_layout.addStretch()
+        top_filter_bar.addStretch()
 
-        self.save_as_btn = QPushButton("Save As Profile...")
-        self.save_as_btn.clicked.connect(self._on_save_as)
-        pf_layout.addWidget(self.save_as_btn)
+        self.add_gesture_btn = QPushButton("+ Add Gesture")
+        self.add_gesture_btn.clicked.connect(self._on_add_gesture)
+        top_filter_bar.addWidget(self.add_gesture_btn)
 
-        main_layout.addWidget(preset_frame)
+        left_box.addLayout(top_filter_bar)
 
-        # 4. Content Split (Touchpad Canvas + Gesture List)
-        content_layout = QHBoxLayout()
-        content_layout.setSpacing(14)
+        # Gestures Scroll List
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_content = QWidget()
+        self.cards_layout = QVBoxLayout(self.scroll_content)
+        self.cards_layout.setContentsMargins(0, 0, 0, 0)
+        self.cards_layout.setSpacing(8)
+        self.cards_layout.addStretch()
+        self.scroll_area.setWidget(self.scroll_content)
 
-        # Left: Interactive Canvas
-        left_box = QVBoxLayout()
-        canvas_lbl = QLabel("Live Touchpad Preview")
-        canvas_lbl.setStyleSheet("font-weight: 600; color: #94a3b8;")
-        left_box.addWidget(canvas_lbl)
+        left_box.addWidget(self.scroll_area, 1)
+        body_layout.addLayout(left_box, 11)
+
+        # Right Column (Hero Trackpad Preview)
+        right_box = QVBoxLayout()
+        right_box.setSpacing(12)
+
+        preview_header = QLabel("Tactile Preview")
+        preview_header.setFont(QFont("-apple-system", 12, QFont.Bold))
+        preview_header.setStyleSheet("color: #f5f5f7;")
+        right_box.addWidget(preview_header)
+
         self.canvas = TouchpadCanvas()
-        left_box.addWidget(self.canvas)
-        left_box.addStretch()
-        content_layout.addLayout(left_box, 1)
+        right_box.addWidget(self.canvas, 1)
 
-        # Right: Gesture Rules Scroll Area
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
-
-        scroll_content = QWidget()
-        self.rules_layout = QVBoxLayout(scroll_content)
-        self.rules_layout.setSpacing(10)
-        self._build_gesture_cards()
-        scroll.setWidget(scroll_content)
-
-        content_layout.addWidget(scroll, 2)
-        main_layout.addLayout(content_layout, 1)
-
-        # 5. Bottom Action Bar
-        bottom_bar = QHBoxLayout()
-        self.status_lbl = QLabel("Ready")
-        self.status_lbl.setStyleSheet("color: #94a3b8;")
-        bottom_bar.addWidget(self.status_lbl)
-
-        bottom_bar.addStretch()
-
-        self.revert_btn = QPushButton("Revert Changes")
-        self.revert_btn.clicked.connect(self._on_revert)
-        bottom_bar.addWidget(self.revert_btn)
-
-        self.apply_btn = QPushButton("Apply to System (Live)")
-        self.apply_btn.setStyleSheet(
-            "background: #0284c7; color: white; font-weight: bold; padding: 8px 20px; border-radius: 6px;"
+        # Quick Tip Card
+        tip_card = QFrame()
+        tip_card.setStyleSheet(
+            "background-color: #252528; border: 1px solid #333336; border-radius: 10px; padding: 12px;"
         )
-        self.apply_btn.clicked.connect(self._on_apply)
-        bottom_bar.addWidget(self.apply_btn)
+        tip_layout = QVBoxLayout(tip_card)
+        tip_layout.setSpacing(4)
+        tip_title = QLabel("💡 Quick Gesture Tip")
+        tip_title.setFont(QFont("-apple-system", 10, QFont.Bold))
+        tip_title.setStyleSheet("color: #0a84ff;")
+        tip_desc = QLabel("Hover or select any gesture in the list to inspect its tactile trajectory.")
+        tip_desc.setFont(QFont("-apple-system", 9))
+        tip_desc.setStyleSheet("color: #86868b;")
+        tip_layout.addWidget(tip_title)
+        tip_layout.addWidget(tip_desc)
+        right_box.addWidget(tip_card)
 
-        main_layout.addLayout(bottom_bar)
+        body_layout.addLayout(right_box, 9)
+        main_layout.addWidget(body_widget, 1)
+
+        # 4. macOS Bottom Action Bar
+        bottom_bar = QFrame()
+        bottom_bar.setObjectName("bottomBar")
+        bb_layout = QHBoxLayout(bottom_bar)
+        bb_layout.setContentsMargins(20, 10, 20, 10)
+        bb_layout.setSpacing(10)
+
+        self.status_lbl = QLabel("Ready")
+        self.status_lbl.setFont(QFont("-apple-system", 10))
+        self.status_lbl.setStyleSheet("color: #86868b;")
+        bb_layout.addWidget(self.status_lbl)
+
+        bb_layout.addStretch()
+
+        self.import_btn = QPushButton("Import JSON...")
+        self.import_btn.clicked.connect(self._on_import_profile)
+        bb_layout.addWidget(self.import_btn)
+
+        self.export_btn = QPushButton("Export JSON...")
+        self.export_btn.clicked.connect(self._on_export_profile)
+        bb_layout.addWidget(self.export_btn)
+
+        self.save_as_btn = QPushButton("Save As...")
+        self.save_as_btn.clicked.connect(self._on_save_as)
+        bb_layout.addWidget(self.save_as_btn)
+
+        self.revert_btn = QPushButton("Revert")
+        self.revert_btn.clicked.connect(self._on_revert)
+        bb_layout.addWidget(self.revert_btn)
+
+        self.apply_btn = QPushButton("Apply Changes")
+        self.apply_btn.setProperty("class", "primaryBtn")
+        self.apply_btn.clicked.connect(self._on_apply)
+        bb_layout.addWidget(self.apply_btn)
+
+        main_layout.addWidget(bottom_bar)
 
     def _check_conflicts(self):
         issues = self.conflict_detector.scan_all()
         conflicts = [i for i in issues if i.has_conflict]
         if conflicts:
             names = ", ".join(c.name for c in conflicts)
-            self.conflict_lbl.setText(f"⚠️ Conflicting gesture daemon detected: {names} may intercept gestures.")
+            self.conflict_lbl.setText(f"⚠️ Overlapping daemon detected: {names} may intercept gestures.")
             self.conflict_banner.show()
         else:
             self.conflict_banner.hide()
@@ -216,92 +287,127 @@ class TouchFlowMainWindow(QMainWindow):
         self.status_lbl.setText("Conflicting services successfully neutralized.")
 
     def _populate_presets(self):
+        self.preset_combo.blockSignals(True)
         self.preset_combo.clear()
         self.preset_combo.addItem("Current Active System Profile", "current")
         for p in self.profile_manager.list_profiles():
-            self.preset_combo.addItem(f"Preset: {p.name}", p)
-
-    def _build_gesture_cards(self):
-        # 3-finger swipes
-        g3 = QGroupBox("3-Finger Gestures (Window & Multitasking)")
-        g3_layout = QGridLayout(g3)
-        g3_layout.setSpacing(8)
-
-        gestures_def = [
-            ("3_swipe_up", "Swipe Up", "swipe", 3, "up"),
-            ("3_swipe_down", "Swipe Down", "swipe", 3, "down"),
-            ("3_swipe_left", "Swipe Left", "swipe", 3, "left"),
-            ("3_swipe_right", "Swipe Right", "swipe", 3, "right"),
-            ("3_pinch_out", "Pinch Out (Expand)", "pinch", 3, "out"),
-            ("3_pinch_in", "Pinch In (Contract)", "pinch", 3, "in"),
-        ]
-
-        for row, (key, label, gtype, fingers, direct) in enumerate(gestures_def):
-            lbl = QLabel(label)
-            lbl.setStyleSheet("font-weight: 500;")
-            combo = QComboBox()
-            for name, target in AVAILABLE_ACTIONS:
-                combo.addItem(name, target)
-
-            # Connect preview on focus/change
-            combo.currentIndexChanged.connect(
-                lambda idx, gt=gtype, f=fingers, d=direct: self.canvas.set_gesture_preview(gt, f, d)
-            )
-
-            self.rule_combos[key] = combo
-            g3_layout.addWidget(lbl, row, 0)
-            g3_layout.addWidget(combo, row, 1)
-
-        self.rules_layout.addWidget(g3)
-
-        # 4-finger swipes
-        g4 = QGroupBox("4-Finger Gestures (Desktop & System)")
-        g4_layout = QGridLayout(g4)
-        g4_layout.setSpacing(8)
-
-        gestures_def_4 = [
-            ("4_swipe_up", "Swipe Up", "swipe", 4, "up"),
-            ("4_swipe_down", "Swipe Down", "swipe", 4, "down"),
-            ("4_swipe_left", "Swipe Left", "swipe", 4, "left"),
-            ("4_swipe_right", "Swipe Right", "swipe", 4, "right"),
-            ("4_hold", "Hold Fingers", "hold", 4, None),
-        ]
-
-        for row, (key, label, gtype, fingers, direct) in enumerate(gestures_def_4):
-            lbl = QLabel(label)
-            lbl.setStyleSheet("font-weight: 500;")
-            combo = QComboBox()
-            for name, target in AVAILABLE_ACTIONS:
-                combo.addItem(name, target)
-
-            combo.currentIndexChanged.connect(
-                lambda idx, gt=gtype, f=fingers, d=direct: self.canvas.set_gesture_preview(gt, f, d)
-            )
-
-            self.rule_combos[key] = combo
-            g4_layout.addWidget(lbl, row, 0)
-            g4_layout.addWidget(combo, row, 1)
-
-        self.rules_layout.addWidget(g4)
+            tag = "Preset: " if p.is_preset else "Custom: "
+            self.preset_combo.addItem(f"{tag}{p.name}", p)
+        self.preset_combo.blockSignals(False)
 
     def _load_profile_into_ui(self, profile: GestureProfile):
-        # Reset all to None first
-        for combo in self.rule_combos.values():
-            combo.setCurrentIndex(0)
+        # Clear existing cards
+        for card in self.rule_cards:
+            self.cards_layout.removeWidget(card)
+            card.deleteLater()
+        self.rule_cards.clear()
 
-        for rule in profile.rules:
-            if not rule.actions:
-                continue
-            target = rule.actions[0].target
-            key = f"{rule.fingers}_{rule.gesture_type}"
-            if rule.direction:
-                key += f"_{rule.direction}"
+        rules = profile.rules or get_macos_preset()
 
-            combo = self.rule_combos.get(key)
-            if combo:
-                idx = combo.findData(target)
-                if idx >= 0:
-                    combo.setCurrentIndex(idx)
+        # Add rules from profile or default preset
+        for rule in rules:
+            act = rule.actions[0] if rule.actions else None
+            card = self._create_card(
+                fingers=rule.fingers,
+                gesture_type=rule.gesture_type,
+                direction=rule.direction,
+                instant=rule.instant,
+                action=act,
+            )
+            self.rule_cards.append(card)
+            # Insert before final stretch
+            self.cards_layout.insertWidget(self.cards_layout.count() - 1, card)
+
+        self._filter_cards()
+        if self.rule_cards:
+            c = self.rule_cards[0]
+            self.canvas.set_gesture_preview(c.gesture_type, c.fingers, c.direction, c.title_text)
+
+    def _create_card(
+        self,
+        fingers: int,
+        gesture_type: str,
+        direction: Optional[str],
+        instant: bool,
+        action: Optional[GestureAction],
+    ) -> GestureRuleCard:
+        card = GestureRuleCard(
+            fingers=fingers,
+            gesture_type=gesture_type,
+            direction=direction,
+            instant=instant,
+            action=action,
+            parent=self.scroll_content,
+        )
+        card.hovered.connect(
+            lambda gt, f, d, t: self.canvas.set_gesture_preview(gt, f, d, t)
+        )
+        card.duplicate_requested.connect(self._on_duplicate_card)
+        card.delete_requested.connect(self._on_delete_card)
+        return card
+
+    def _on_filter_changed(self, category: str):
+        self.current_filter_category = category
+        self._filter_cards()
+
+    def _filter_cards(self):
+        for card in self.rule_cards:
+            visible = True
+            if self.current_filter_category == "window":
+                visible = card.fingers == 3
+            elif self.current_filter_category == "desktop":
+                visible = card.fingers == 4
+            elif self.current_filter_category == "custom":
+                visible = card.fingers not in (3, 4) or card.instant
+            card.setVisible(visible)
+
+    def _on_add_gesture(self):
+        dlg = AddGestureDialog(parent=self)
+        if dlg.exec() == QDialog.Accepted:
+            rule = dlg.get_rule()
+            if rule:
+                act = rule.actions[0] if rule.actions else None
+                card = self._create_card(
+                    fingers=rule.fingers,
+                    gesture_type=rule.gesture_type,
+                    direction=rule.direction,
+                    instant=rule.instant,
+                    action=act,
+                )
+                self.rule_cards.append(card)
+                self.cards_layout.insertWidget(self.cards_layout.count() - 1, card)
+                self._filter_cards()
+                self.canvas.set_gesture_preview(card.gesture_type, card.fingers, card.direction, card.title_text)
+                self.status_lbl.setText("Added custom gesture rule.")
+
+    def _on_duplicate_card(self, card: GestureRuleCard):
+        new_card = self._create_card(
+            fingers=card.fingers,
+            gesture_type=card.gesture_type,
+            direction=card.direction,
+            instant=card.instant,
+            action=card.get_action(),
+        )
+        idx = self.rule_cards.index(card)
+        self.rule_cards.insert(idx + 1, new_card)
+        self.cards_layout.insertWidget(idx + 1, new_card)
+        self._filter_cards()
+        self.status_lbl.setText("Duplicated gesture rule.")
+
+    def _on_delete_card(self, card: GestureRuleCard):
+        if card in self.rule_cards:
+            self.rule_cards.remove(card)
+            self.cards_layout.removeWidget(card)
+            card.deleteLater()
+            self.status_lbl.setText("Removed gesture rule.")
+
+    def _collect_rules_from_ui(self) -> List[GestureRule]:
+        rules: List[GestureRule] = []
+        for card in self.rule_cards:
+            r = card.to_rule()
+            if r is not None:
+                rules.append(r)
+        return rules
 
     def _on_preset_changed(self, index: int):
         data = self.preset_combo.currentData()
@@ -312,48 +418,10 @@ class TouchFlowMainWindow(QMainWindow):
         self._load_profile_into_ui(self.current_profile)
         self.status_lbl.setText(f"Loaded {self.current_profile.name}")
 
-    def _collect_rules_from_ui(self) -> List[GestureRule]:
-        rules: List[GestureRule] = []
-        for key, combo in self.rule_combos.items():
-            target = combo.currentData()
-            if not target:
-                continue
-
-            parts = key.split("_")
-            fingers = int(parts[0])
-            gtype = parts[1]
-            direction = parts[2] if len(parts) > 2 else None
-
-            rule = GestureRule(
-                gesture_type=gtype,
-                fingers=fingers,
-                direction=direction,
-                instant=False,
-                actions=[GestureAction(kind="plasma_shortcut", target=target)],
-            )
-            rules.append(rule)
-        return rules
-
-    def _on_apply(self):
-        rules = self._collect_rules_from_ui()
-        profile = GestureProfile(name="Custom Active", rules=rules)
-        success = self.profile_manager.apply_profile(profile, reload_compositor=True)
-        if success:
-            self.status_lbl.setText("✅ Gestures saved and applied live to KWin!")
-            QMessageBox.information(self, "Success", "Gesture settings applied and KWin reconfigured successfully!")
-        else:
-            self.status_lbl.setText("❌ Failed to save gesture configuration.")
-            QMessageBox.critical(self, "Error", "Could not write gesture configuration.")
-
-    def _on_revert(self):
-        self.current_profile = self.profile_manager.get_current_active_profile()
-        self._load_profile_into_ui(self.current_profile)
-        self.status_lbl.setText("Reverted to current system configuration.")
-
     def _on_save_as(self):
         name, ok = QInputDialog.getText(
             self,
-            "Save Custom Profile",
+            "Save Profile",
             "Enter profile name:",
             text=f"{self.current_profile.name} (Custom)",
         )
@@ -370,14 +438,58 @@ class TouchFlowMainWindow(QMainWindow):
         if self.profile_manager.save_profile(profile):
             self.current_profile = profile
             self._populate_presets()
-            idx = self.preset_combo.findText(f"Preset: {profile.name}")
+            idx = self.preset_combo.findText(f"Custom: {profile.name}")
             if idx >= 0:
                 self.preset_combo.setCurrentIndex(idx)
-            self.status_lbl.setText(f"Profile '{profile.name}' saved successfully.")
-            QMessageBox.information(
-                self,
-                "Profile Saved",
-                f"Profile '{profile.name}' has been saved to ~/.config/touchflow/profiles/",
-            )
+            self.status_lbl.setText(f"Profile '{profile.name}' saved.")
+            QMessageBox.information(self, "Saved", f"Profile '{profile.name}' has been saved.")
         else:
-            QMessageBox.critical(self, "Error", "Failed to save profile to disk.")
+            QMessageBox.critical(self, "Error", "Failed to save profile.")
+
+    def _on_import_profile(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Import Profile JSON", "", "JSON Files (*.json)")
+        if not path:
+            return
+        profile = self.profile_manager.import_profile(Path(path))
+        if profile:
+            self.current_profile = profile
+            self._populate_presets()
+            self._load_profile_into_ui(profile)
+            self.status_lbl.setText(f"Imported profile '{profile.name}'.")
+        else:
+            QMessageBox.critical(self, "Error", "Invalid profile JSON format.")
+
+    def _on_export_profile(self):
+        rules = self._collect_rules_from_ui()
+        profile = GestureProfile(name=self.current_profile.name, rules=rules)
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export Profile JSON", f"{profile.name.lower().replace(' ', '_')}.json", "JSON Files (*.json)"
+        )
+        if not path:
+            return
+        if self.profile_manager.export_profile(profile, Path(path)):
+            self.status_lbl.setText(f"Exported to {Path(path).name}")
+            QMessageBox.information(self, "Exported", "Profile exported successfully.")
+        else:
+            QMessageBox.critical(self, "Error", "Failed to export profile.")
+
+    def _on_apply(self):
+        rules = self._collect_rules_from_ui()
+        valid, err = validate_rules(rules)
+        if not valid:
+            QMessageBox.warning(self, "Validation Error", f"Configuration is invalid:\n{err}")
+            return
+
+        profile = GestureProfile(name="Custom Active", rules=rules)
+        success = self.profile_manager.apply_profile(profile, reload_compositor=True)
+        if success:
+            self.status_lbl.setText("✅ Gestures applied live to KWin!")
+            QMessageBox.information(self, "Success", "Gestures applied and KWin reconfigured successfully!")
+        else:
+            self.status_lbl.setText("❌ Failed to save gesture configuration.")
+            QMessageBox.critical(self, "Error", "Could not write gesture configuration.")
+
+    def _on_revert(self):
+        self.current_profile = self.profile_manager.get_current_active_profile()
+        self._load_profile_into_ui(self.current_profile)
+        self.status_lbl.setText("Reverted to current system configuration.")

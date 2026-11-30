@@ -105,3 +105,28 @@ class ProfileManager:
         if saved and reload_compositor:
             self.kwin_engine.reload_kwin()
         return saved
+
+    def export_profile(self, profile: GestureProfile, dest_path: Path) -> bool:
+        """Export a GestureProfile to a standalone JSON file."""
+        try:
+            dest_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = profile.to_dict()
+            payload["is_preset"] = False
+            dest_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            return True
+        except Exception:
+            return False
+
+    def import_profile(self, src_path: Path) -> Optional[GestureProfile]:
+        """Import and validate a GestureProfile from a JSON file."""
+        if not src_path.exists():
+            return None
+        try:
+            data = json.loads(src_path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict) or "rules" not in data or not isinstance(data["rules"], list):
+                return None
+            profile = GestureProfile.from_dict(data)
+            profile.is_preset = False
+            return profile
+        except Exception:
+            return None
