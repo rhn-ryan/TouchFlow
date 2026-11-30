@@ -195,7 +195,24 @@ QPushButton:hover {
 }
 
 QPushButton:pressed {
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: rgba(0, 0, 0, 0.25);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+QPushButton.segmentBtn:pressed {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+
+QPushButton.rowEditBtn:pressed {
+    background-color: rgba(10, 132, 255, 0.45);
+}
+
+QPushButton.rowDupBtn:pressed {
+    background-color: rgba(255, 255, 255, 0.25);
+}
+
+QPushButton.rowDelBtn:pressed {
+    background-color: rgba(239, 68, 68, 0.45);
 }
 
 QPushButton.primaryBtn {

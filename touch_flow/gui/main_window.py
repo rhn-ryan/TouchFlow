@@ -36,7 +36,8 @@ from touch_flow.backend.profile_manager import GestureProfile, ProfileManager
 from touch_flow.gui.blur_effect import enable_window_blur
 from touch_flow.gui.gesture_widgets import AddGestureDialog, GestureRuleCard
 from touch_flow.gui.macos_theme import MACOS_DARK_QSS
-from touch_flow.gui.touchpad_canvas import MarqueeBannerWidget, TouchpadCanvas
+from touch_flow.gui.touchpad_canvas import DynamicPillWidget, MarqueeBannerWidget, TouchpadCanvas
+from touch_flow.gui.audio_feedback import play_tactile_click, play_actuation_feedback
 
 
 class TouchFlowMainWindow(QMainWindow):
@@ -135,7 +136,7 @@ class TouchFlowMainWindow(QMainWindow):
             btn.setCheckable(True)
             if idx == 0:
                 btn.setChecked(True)
-            btn.toggled.connect(lambda checked, c=cat_id: self._on_filter_changed(c) if checked else None)
+            btn.toggled.connect(lambda checked, c=cat_id: (play_tactile_click(), self._on_filter_changed(c)) if checked else None)
             self.seg_group.addButton(btn, idx)
             seg_layout.addWidget(btn)
 
@@ -217,11 +218,12 @@ class TouchFlowMainWindow(QMainWindow):
         preview_header.setStyleSheet("color: #f5f5f7;")
         right_box.addWidget(preview_header)
 
-        # Standalone Marquee Banner Widget positioned above the trackpad
-        self.banner = MarqueeBannerWidget()
+        # Apple-style Dynamic Status Pill positioned above the trackpad
+        self.banner = DynamicPillWidget()
         right_box.addWidget(self.banner)
 
         self.canvas = TouchpadCanvas()
+        self.canvas.set_feedback_listener(self.banner.set_feedback)
         right_box.addWidget(self.canvas)
 
         # Tracking Speed / Sensitivity Slider Card (macOS Trackpad feature)
@@ -543,6 +545,7 @@ class TouchFlowMainWindow(QMainWindow):
         profile = GestureProfile(name="Custom Active", rules=rules)
         success = self.profile_manager.apply_profile(profile, reload_compositor=True)
         if success:
+            play_actuation_feedback()
             self.status_lbl.setText("✅ Gestures applied live to KWin!")
             QMessageBox.information(self, "Success", "Gestures applied and KWin reconfigured successfully!")
         else:
