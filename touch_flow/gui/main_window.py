@@ -36,7 +36,7 @@ from touch_flow.backend.profile_manager import GestureProfile, ProfileManager
 from touch_flow.gui.blur_effect import enable_window_blur
 from touch_flow.gui.gesture_widgets import AddGestureDialog, GestureRuleCard
 from touch_flow.gui.macos_theme import MACOS_DARK_QSS
-from touch_flow.gui.touchpad_canvas import TouchpadCanvas
+from touch_flow.gui.touchpad_canvas import MarqueeBannerWidget, TouchpadCanvas
 
 
 class TouchFlowMainWindow(QMainWindow):
@@ -217,6 +217,10 @@ class TouchFlowMainWindow(QMainWindow):
         preview_header.setStyleSheet("color: #f5f5f7;")
         right_box.addWidget(preview_header)
 
+        # Standalone Marquee Banner Widget positioned above the trackpad
+        self.banner = MarqueeBannerWidget()
+        right_box.addWidget(self.banner)
+
         self.canvas = TouchpadCanvas()
         right_box.addWidget(self.canvas)
 
@@ -359,7 +363,14 @@ class TouchFlowMainWindow(QMainWindow):
         self._filter_cards()
         if self.rule_cards:
             c = self.rule_cards[0]
-            self.canvas.set_gesture_preview(c.gesture_type, c.fingers, c.direction, c.title_text)
+            self._update_preview(c.gesture_type, c.fingers, c.direction or "", c.title_text)
+
+    def _update_preview(self, gt: str, f: int, d: str, t: str):
+        self.canvas.set_gesture_preview(gt, f, d, t)
+        banner_msg = f"{t} • {f}-Finger {gt.capitalize()}"
+        if d:
+            banner_msg += f" {d.capitalize()}"
+        self.banner.set_text(banner_msg)
 
     def _create_card(
         self,
@@ -377,9 +388,7 @@ class TouchFlowMainWindow(QMainWindow):
             action=action,
             parent=self.scroll_content,
         )
-        card.hovered.connect(
-            lambda gt, f, d, t: self.canvas.set_gesture_preview(gt, f, d, t)
-        )
+        card.hovered.connect(self._update_preview)
         card.duplicate_requested.connect(self._on_duplicate_card)
         card.delete_requested.connect(self._on_delete_card)
         return card

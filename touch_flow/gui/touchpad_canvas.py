@@ -18,6 +18,64 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QWidget
 
 
+class MarqueeBannerWidget(QWidget):
+    """Sleek electronic announcement LED marquee banner placed above the trackpad."""
+
+    def __init__(self, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setFixedHeight(30)
+        self.setMinimumWidth(240)
+        self.text = "Trackpad Active • Ready"
+        self.marquee_offset = 0.0
+
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self._step)
+        self.timer.start(30)
+
+    def set_text(self, text: str):
+        if text != self.text:
+            self.text = text
+            self.marquee_offset = 0.0
+            self.update()
+
+    def _step(self):
+        self.marquee_offset += 1.0
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+
+        rect = QRectF(self.rect()).adjusted(2, 2, -2, -2)
+        path = QPainterPath()
+        path.addRoundedRect(rect, 8, 8)
+
+        # Frosted dark obsidian chassis with subtle cyan border
+        painter.fillPath(path, QColor(18, 20, 26, 230))
+        painter.strokePath(path, QPen(QColor(56, 189, 248, 60), 1.0))
+
+        font = QFont("Noto Sans", 9, QFont.Bold)
+        painter.setFont(font)
+        painter.setPen(QColor(56, 189, 248))
+
+        fm = painter.fontMetrics()
+        text_w = fm.horizontalAdvance(self.text)
+        avail_w = rect.width() - 20
+
+        if text_w <= avail_w:
+            painter.drawText(rect, Qt.AlignCenter, self.text)
+        else:
+            painter.save()
+            painter.setClipPath(path)
+            cycle_len = text_w + 60.0
+            shift = self.marquee_offset % cycle_len
+            x_pos = rect.left() + 12.0 - shift
+            y_pos = rect.top() + (rect.height() + fm.ascent() - fm.descent()) / 2.0
+            painter.drawText(QPointF(x_pos, y_pos), self.text)
+            painter.drawText(QPointF(x_pos + cycle_len, y_pos), self.text)
+            painter.restore()
+
+
 class TouchpadCanvas(QWidget):
     """Photorealistic Apple-inspired trackpad preview widget with fluid animation."""
 
@@ -187,37 +245,3 @@ class TouchpadCanvas(QWidget):
             painter.setBrush(QBrush(disc_gradient))
             painter.setPen(QPen(QColor(255, 255, 255, 200), 1.5))
             painter.drawEllipse(QPointF(fx, fy), radius, radius)
-
-        # 7. Sleek Apple-Style Electrical Marquee Pill Banner
-        header_text = f"{self.active_fingers}-Finger {self.active_gesture_type.capitalize()}"
-        if self.active_direction:
-            header_text += f" {self.active_direction.capitalize()}"
-        if self.active_title:
-            header_text = f"{self.active_title} • {header_text}"
-
-        pill_rect = QRectF(surface_rect.left() + 16, surface_rect.top() + 10, surface_rect.width() - 32, 26)
-        pill_path = QPainterPath()
-        pill_path.addRoundedRect(pill_rect, 13, 13)
-        painter.fillPath(pill_path, QColor(14, 15, 18, 220))
-        painter.strokePath(pill_path, QPen(QColor(255, 255, 255, 30), 1.0))
-
-        painter.setPen(QColor(235, 235, 240))
-        font = QFont("Noto Sans", 9, QFont.Medium)
-        painter.setFont(font)
-        fm = painter.fontMetrics()
-        text_w = fm.horizontalAdvance(header_text)
-        avail_w = pill_rect.width() - 16
-
-        if text_w <= avail_w:
-            painter.drawText(pill_rect, Qt.AlignCenter, header_text)
-        else:
-            # Electrical marquee banner scrolling effect
-            painter.save()
-            painter.setClipPath(pill_path)
-            cycle_len = text_w + 50.0
-            shift = self.marquee_offset % cycle_len
-            x_pos = pill_rect.left() + 12.0 - shift
-            y_pos = pill_rect.top() + (pill_rect.height() + fm.ascent() - fm.descent()) / 2.0
-            painter.drawText(QPointF(x_pos, y_pos), header_text)
-            painter.drawText(QPointF(x_pos + cycle_len, y_pos), header_text)
-            painter.restore()

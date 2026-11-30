@@ -121,22 +121,26 @@ class GestureRuleCard(QFrame):
 
     def _setup_ui(self, action: Optional[GestureAction]):
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(12)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(10)
 
-        # 1. Enable Checkbox
+        # 1. Enable Checkbox (fixed width for vertical column alignment)
         self.enable_cb = QCheckBox()
+        self.enable_cb.setFixedWidth(24)
         self.enable_cb.setChecked(action is not None)
         self.enable_cb.toggled.connect(self._on_enable_toggled)
         layout.addWidget(self.enable_cb)
 
-        # 2. Text Description (macOS Title + Subtitle)
-        text_layout = QVBoxLayout()
+        # 2. Text Description (fixed width container so all combos start at the exact same X position)
+        text_widget = QWidget()
+        text_widget.setFixedWidth(220)
+        text_layout = QVBoxLayout(text_widget)
+        text_layout.setContentsMargins(0, 0, 0, 0)
         text_layout.setSpacing(2)
 
         self.title_text = format_gesture_title(self.gesture_type, self.fingers, self.direction)
         title_lbl = QLabel(self.title_text)
-        title_lbl.setFont(QFont("Noto Sans", 11, QFont.Bold))
+        title_lbl.setFont(QFont("Noto Sans", 10, QFont.Bold))
         title_lbl.setStyleSheet("color: #f5f5f7;")
 
         sub_text = f"{self.fingers}-finger {self.gesture_type}"
@@ -150,33 +154,36 @@ class GestureRuleCard(QFrame):
 
         text_layout.addWidget(title_lbl)
         text_layout.addWidget(subtitle_lbl)
-        layout.addLayout(text_layout, 1)
+        layout.addWidget(text_widget)
 
-        # 3. Action Picker Combo
+        # 3. Action Picker Combo (strictly fixed width across all rows)
         self.combo = QComboBox()
-        self.combo.setMinimumWidth(150)
-        self.combo.setMaximumWidth(200)
+        self.combo.setFixedWidth(190)
         populate_categorized_combo(self.combo)
         set_combo_action(self.combo, action)
         self.combo.currentIndexChanged.connect(self._on_combo_changed)
         layout.addWidget(self.combo)
 
-        # 4. Custom Action Button
+        # 4. Custom Action Button (Edit)
         self.custom_btn = QPushButton("Edit")
         self.custom_btn.setProperty("class", "rowEditBtn")
+        self.custom_btn.setFixedWidth(46)
         self.custom_btn.setToolTip("Configure custom shell command, D-Bus, or keyboard shortcut...")
         self.custom_btn.clicked.connect(self._on_custom_clicked)
         layout.addWidget(self.custom_btn)
 
-        # 5. Duplicate & Delete Actions
+        # 5. Duplicate Action Button (Copy)
         self.dup_btn = QPushButton("Copy")
         self.dup_btn.setProperty("class", "rowDupBtn")
+        self.dup_btn.setFixedWidth(46)
         self.dup_btn.setToolTip("Duplicate this gesture rule")
         self.dup_btn.clicked.connect(lambda: self.duplicate_requested.emit(self))
         layout.addWidget(self.dup_btn)
 
+        # 6. Delete Action Button (Delete)
         self.del_btn = QPushButton("Delete")
         self.del_btn.setProperty("class", "rowDelBtn")
+        self.del_btn.setFixedWidth(54)
         self.del_btn.setToolTip("Remove this gesture rule")
         self.del_btn.clicked.connect(lambda: self.delete_requested.emit(self))
         layout.addWidget(self.del_btn)

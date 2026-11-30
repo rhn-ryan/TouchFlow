@@ -51,13 +51,16 @@ class ActionEditorDialog(QDialog):
 
     def __init__(
         self,
-        gesture_label: str,
+        gesture_label: str = "Gesture Rule",
         current_action: Optional[GestureAction] = None,
+        initial_action: Optional[GestureAction] = None,
         parent: Optional[QWidget] = None,
     ):
         super().__init__(parent)
         self.setWindowTitle(f"Custom Action — {gesture_label}")
         self.setMinimumWidth(440)
+
+        action = initial_action or current_action
 
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
@@ -97,13 +100,13 @@ class ActionEditorDialog(QDialog):
         self.target_input.textChanged.connect(self._update_ok_state)
 
         # Pre-populate if an existing action was provided
-        if current_action is not None:
-            idx = self.kind_combo.findData(current_action.kind)
+        if action is not None:
+            idx = self.kind_combo.findData(action.kind)
             if idx >= 0:
                 self.kind_combo.setCurrentIndex(idx)
-            self.target_input.setText(current_action.target)
-            if current_action.kind == "shortcut" and current_action.target:
-                self.key_edit.setKeySequence(QKeySequence(current_action.target))
+            self.target_input.setText(action.target)
+            if action.kind == "shortcut" and action.target:
+                self.key_edit.setKeySequence(QKeySequence(action.target))
 
         self._on_kind_changed()
         self._update_ok_state()
