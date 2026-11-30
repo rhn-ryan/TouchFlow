@@ -162,22 +162,22 @@ class GestureRuleCard(QFrame):
         layout.addWidget(self.combo)
 
         # 4. Custom Action Button
-        self.custom_btn = QPushButton("⚙")
-        self.custom_btn.setProperty("class", "iconBtn")
+        self.custom_btn = QPushButton("Edit")
+        self.custom_btn.setProperty("class", "rowEditBtn")
         self.custom_btn.setToolTip("Configure custom shell command, D-Bus, or keyboard shortcut...")
         self.custom_btn.clicked.connect(self._on_custom_clicked)
         layout.addWidget(self.custom_btn)
 
         # 5. Duplicate & Delete Actions
-        self.dup_btn = QPushButton("⧉")
-        self.dup_btn.setProperty("class", "iconBtn")
-        self.dup_btn.setToolTip("Duplicate gesture rule")
+        self.dup_btn = QPushButton("Copy")
+        self.dup_btn.setProperty("class", "rowDupBtn")
+        self.dup_btn.setToolTip("Duplicate this gesture rule")
         self.dup_btn.clicked.connect(lambda: self.duplicate_requested.emit(self))
         layout.addWidget(self.dup_btn)
 
-        self.del_btn = QPushButton("×")
-        self.del_btn.setProperty("class", "iconBtn")
-        self.del_btn.setToolTip("Delete gesture rule")
+        self.del_btn = QPushButton("Delete")
+        self.del_btn.setProperty("class", "rowDelBtn")
+        self.del_btn.setToolTip("Remove this gesture rule")
         self.del_btn.clicked.connect(lambda: self.delete_requested.emit(self))
         layout.addWidget(self.del_btn)
 

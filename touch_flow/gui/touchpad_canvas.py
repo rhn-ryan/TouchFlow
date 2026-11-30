@@ -32,6 +32,7 @@ class TouchpadCanvas(QWidget):
         self.active_direction = "up"
         self.active_title = "Mission Control"
         self.animation_step = 0.0
+        self.marquee_offset = 0.0
 
         # Animation timer (smooth 33 FPS)
         self.timer = QTimer(self)
@@ -63,10 +64,12 @@ class TouchpadCanvas(QWidget):
         if title:
             self.active_title = title
         self.animation_step = 0.0
+        self.marquee_offset = 0.0
         self.update()
 
     def _step_animation(self):
         self.animation_step = (self.animation_step + 0.035) % 1.0
+        self.marquee_offset += 1.2
         self.update()
 
     def paintEvent(self, event):
@@ -185,20 +188,36 @@ class TouchpadCanvas(QWidget):
             painter.setPen(QPen(QColor(255, 255, 255, 200), 1.5))
             painter.drawEllipse(QPointF(fx, fy), radius, radius)
 
-        # 7. Sleek Apple-Style Top Pill Label
+        # 7. Sleek Apple-Style Electrical Marquee Pill Banner
         header_text = f"{self.active_fingers}-Finger {self.active_gesture_type.capitalize()}"
         if self.active_direction:
             header_text += f" {self.active_direction.capitalize()}"
         if self.active_title:
             header_text = f"{self.active_title} • {header_text}"
 
-        pill_rect = QRectF(surface_rect.left() + 20, surface_rect.top() + 12, surface_rect.width() - 40, 28)
+        pill_rect = QRectF(surface_rect.left() + 16, surface_rect.top() + 10, surface_rect.width() - 32, 26)
         pill_path = QPainterPath()
-        pill_path.addRoundedRect(pill_rect, 14, 14)
-        painter.fillPath(pill_path, QColor(18, 18, 22, 180))
-        painter.strokePath(pill_path, QPen(QColor(255, 255, 255, 25), 1.0))
+        pill_path.addRoundedRect(pill_rect, 13, 13)
+        painter.fillPath(pill_path, QColor(14, 15, 18, 220))
+        painter.strokePath(pill_path, QPen(QColor(255, 255, 255, 30), 1.0))
 
         painter.setPen(QColor(235, 235, 240))
-        font = QFont("Noto Sans", 10, QFont.Medium)
+        font = QFont("Noto Sans", 9, QFont.Medium)
         painter.setFont(font)
-        painter.drawText(pill_rect, Qt.AlignCenter, header_text)
+        fm = painter.fontMetrics()
+        text_w = fm.horizontalAdvance(header_text)
+        avail_w = pill_rect.width() - 16
+
+        if text_w <= avail_w:
+            painter.drawText(pill_rect, Qt.AlignCenter, header_text)
+        else:
+            # Electrical marquee banner scrolling effect
+            painter.save()
+            painter.setClipPath(pill_path)
+            cycle_len = text_w + 50.0
+            shift = self.marquee_offset % cycle_len
+            x_pos = pill_rect.left() + 12.0 - shift
+            y_pos = pill_rect.top() + (pill_rect.height() + fm.ascent() - fm.descent()) / 2.0
+            painter.drawText(QPointF(x_pos, y_pos), header_text)
+            painter.drawText(QPointF(x_pos + cycle_len, y_pos), header_text)
+            painter.restore()

@@ -141,6 +141,54 @@ QPushButton.iconBtn {
     text-align: center;
 }
 
+QPushButton.rowEditBtn {
+    background-color: rgba(10, 132, 255, 0.14);
+    color: #38bdf8;
+    border: 1px solid rgba(10, 132, 255, 0.40);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QPushButton.rowEditBtn:hover {
+    background-color: rgba(10, 132, 255, 0.28);
+    color: #ffffff;
+    border-color: #0a84ff;
+}
+
+QPushButton.rowDupBtn {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #e4e4e7;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+QPushButton.rowDupBtn:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.30);
+}
+
+QPushButton.rowDelBtn {
+    background-color: rgba(239, 68, 68, 0.14);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.40);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QPushButton.rowDelBtn:hover {
+    background-color: rgba(239, 68, 68, 0.28);
+    color: #ffffff;
+    border-color: #ef4444;
+}
+
 QPushButton:hover {
     background-color: rgba(255, 255, 255, 0.12);
     border-color: rgba(255, 255, 255, 0.25);
