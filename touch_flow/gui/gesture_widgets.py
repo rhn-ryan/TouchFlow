@@ -154,27 +154,30 @@ class GestureRuleCard(QFrame):
 
         # 3. Action Picker Combo
         self.combo = QComboBox()
-        self.combo.setMinimumWidth(200)
+        self.combo.setMinimumWidth(150)
+        self.combo.setMaximumWidth(210)
         populate_categorized_combo(self.combo)
         set_combo_action(self.combo, action)
         self.combo.currentIndexChanged.connect(self._on_combo_changed)
         layout.addWidget(self.combo)
 
         # 4. Custom Action Button
-        self.custom_btn = QPushButton("Custom...")
+        self.custom_btn = QPushButton("⚙")
+        self.custom_btn.setToolTip("Configure custom shell command, D-Bus, or keyboard shortcut...")
+        self.custom_btn.setFixedWidth(32)
         self.custom_btn.clicked.connect(self._on_custom_clicked)
         layout.addWidget(self.custom_btn)
 
         # 5. Duplicate & Delete Actions
         self.dup_btn = QPushButton("⎘")
         self.dup_btn.setToolTip("Duplicate gesture rule")
-        self.dup_btn.setFixedWidth(28)
+        self.dup_btn.setFixedWidth(26)
         self.dup_btn.clicked.connect(lambda: self.duplicate_requested.emit(self))
         layout.addWidget(self.dup_btn)
 
         self.del_btn = QPushButton("✕")
         self.del_btn.setToolTip("Delete gesture rule")
-        self.del_btn.setFixedWidth(28)
+        self.del_btn.setFixedWidth(26)
         self.del_btn.clicked.connect(lambda: self.delete_requested.emit(self))
         layout.addWidget(self.del_btn)
 

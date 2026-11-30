@@ -1,8 +1,8 @@
-"""macOS Sonoma / Sequoia Dark Mode stylesheet and visual theme definitions."""
+"""macOS Sonoma / Sequoia Frosted Glass Dark Mode stylesheet and visual theme definitions."""
 
 MACOS_DARK_QSS = """
 QMainWindow {
-    background-color: #1e1e1e;
+    background-color: rgba(20, 22, 28, 0.78);
     color: #f5f5f7;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 }
@@ -12,24 +12,30 @@ QWidget {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 }
 
-/* Header & Segmented Pill Control */
-QFrame#headerBar {
-    background-color: #252528;
-    border-bottom: 1px solid #333336;
-    padding: 10px 16px;
+QWidget#centralWidget {
+    background-color: transparent;
 }
 
+/* Glass Header Bar */
+QFrame#headerBar {
+    background-color: rgba(28, 30, 38, 0.65);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 12px 20px;
+}
+
+/* Glass Segmented Pill Control */
 QFrame#segmentedBar {
-    background-color: #18181a;
-    border-radius: 8px;
-    padding: 2px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    padding: 3px;
 }
 
 QPushButton.segmentBtn {
     background-color: transparent;
     color: #a1a1a6;
     border: none;
-    border-radius: 6px;
+    border-radius: 7px;
     padding: 6px 14px;
     font-weight: 500;
     font-size: 12px;
@@ -37,129 +43,163 @@ QPushButton.segmentBtn {
 
 QPushButton.segmentBtn:hover {
     color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 QPushButton.segmentBtn:checked, QPushButton.segmentBtn[active="true"] {
-    background-color: #3a3a3c;
+    background-color: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.20);
     color: #ffffff;
     font-weight: 600;
 }
 
-/* Gestures List & Card Items */
+/* Gestures List & Frosted Glass Card Items */
 QScrollArea {
     background-color: transparent;
     border: none;
 }
 
 QFrame.macosRow {
-    background-color: #252528;
-    border: 1px solid #333336;
-    border-radius: 10px;
-    padding: 8px 12px;
+    background-color: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+    padding: 10px 14px;
 }
 
 QFrame.macosRow:hover {
-    background-color: #2c2c30;
-    border-color: #444448;
+    background-color: rgba(255, 255, 255, 0.085);
+    border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 QFrame.macosRow[selected="true"] {
-    background-color: #2a3342;
-    border-color: #0a84ff;
+    background-color: rgba(10, 132, 255, 0.16);
+    border: 1px solid rgba(10, 132, 255, 0.70);
 }
 
-/* Badges */
+/* Glass Badges */
 QLabel.badge {
     background-color: rgba(255, 255, 255, 0.08);
-    color: #98989d;
-    border-radius: 4px;
-    padding: 2px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #d1d1d6;
+    border-radius: 6px;
+    padding: 3px 8px;
     font-size: 11px;
     font-weight: 600;
 }
 
-/* Dropdown Combos */
+/* Glass Dropdown Combos */
 QComboBox {
-    background-color: #2c2c2e;
+    background-color: rgba(255, 255, 255, 0.06);
     color: #f5f5f7;
-    border: 1px solid #3a3a3c;
-    border-radius: 6px;
-    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 6px 14px;
     font-size: 12px;
 }
 
 QComboBox:hover {
-    border-color: #0a84ff;
+    background-color: rgba(255, 255, 255, 0.10);
+    border-color: rgba(10, 132, 255, 0.7);
 }
 
 QComboBox::drop-down {
     border: none;
-    width: 20px;
+    width: 22px;
 }
 
 QComboBox QAbstractItemView {
-    background-color: #252528;
+    background-color: rgba(28, 30, 36, 0.95);
     color: #f5f5f7;
-    border: 1px solid #3a3a3c;
-    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
     selection-background-color: #0a84ff;
     selection-color: #ffffff;
-    padding: 4px;
+    padding: 6px;
 }
 
-/* Push Buttons */
+/* Glass Push Buttons */
 QPushButton {
-    background-color: #2c2c2e;
+    background-color: rgba(255, 255, 255, 0.06);
     color: #f5f5f7;
-    border: 1px solid #3a3a3c;
-    border-radius: 7px;
-    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 7px 15px;
     font-size: 12px;
     font-weight: 500;
 }
 
 QPushButton:hover {
-    background-color: #3a3a3c;
-    border-color: #48484a;
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.25);
 }
 
 QPushButton:pressed {
-    background-color: #242426;
+    background-color: rgba(255, 255, 255, 0.04);
 }
 
 QPushButton.primaryBtn {
-    background-color: #0071e3;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(10, 132, 255, 0.95), stop:1 rgba(0, 105, 230, 0.95));
     color: #ffffff;
-    border: 1px solid #0077ed;
+    border: 1px solid rgba(255, 255, 255, 0.30);
     font-weight: 600;
 }
 
 QPushButton.primaryBtn:hover {
-    background-color: #0077ed;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(30, 150, 255, 1.0), stop:1 rgba(10, 120, 245, 1.0));
+    border-color: rgba(255, 255, 255, 0.45);
 }
 
 QPushButton.primaryBtn:pressed {
-    background-color: #0062c4;
+    background-color: #0056b3;
 }
 
-/* Bottom Action Bar */
+/* Bottom Glass Action Bar */
 QFrame#bottomBar {
-    background-color: #252528;
-    border-top: 1px solid #333336;
-    padding: 10px 18px;
+    background-color: rgba(24, 26, 32, 0.65);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 10px 20px;
+}
+
+/* Tip & Info Card */
+QFrame#tipCard {
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    padding: 12px;
+}
+
+/* Glass Scrollbars */
+QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+    margin: 4px 0 4px 0;
+}
+
+QScrollBar::handle:vertical {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 4px;
+    min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: rgba(255, 255, 255, 0.32);
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
 }
 
 /* Line Edit & Key Sequence */
 QLineEdit, QKeySequenceEdit {
-    background-color: #2c2c2e;
+    background-color: rgba(0, 0, 0, 0.25);
     color: #f5f5f7;
-    border: 1px solid #3a3a3c;
-    border-radius: 6px;
-    padding: 6px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 7px;
+    padding: 6px 12px;
 }
 
 QLineEdit:focus, QKeySequenceEdit:focus {
     border-color: #0a84ff;
+    background-color: rgba(0, 0, 0, 0.35);
 }
 """

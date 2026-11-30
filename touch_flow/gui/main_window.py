@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSlider,
     QSplitter,
     QVBoxLayout,
     QWidget,
@@ -32,6 +33,7 @@ from touch_flow.backend.detector import detect_desktop_environment, detect_touch
 from touch_flow.backend.kwin_engine import GestureAction, GestureRule
 from touch_flow.backend.presets import get_macos_preset
 from touch_flow.backend.profile_manager import GestureProfile, ProfileManager
+from touch_flow.gui.blur_effect import enable_window_blur
 from touch_flow.gui.gesture_widgets import AddGestureDialog, GestureRuleCard
 from touch_flow.gui.macos_theme import MACOS_DARK_QSS
 from touch_flow.gui.touchpad_canvas import TouchpadCanvas
@@ -45,7 +47,9 @@ class TouchFlowMainWindow(QMainWindow):
         self.setWindowTitle("TouchFlow - Trackpad & Gestures")
         self.resize(1000, 680)
         self.setMinimumSize(880, 580)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setStyleSheet(MACOS_DARK_QSS)
+        enable_window_blur(self)
 
         # Initialize engines
         self.profile_manager = ProfileManager()
@@ -71,8 +75,13 @@ class TouchFlowMainWindow(QMainWindow):
             combos[key] = card.combo
         return combos
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        enable_window_blur(self)
+
     def _setup_ui(self):
         central = QWidget(self)
+        central.setObjectName("centralWidget")
         self.setCentralWidget(central)
         main_layout = QVBoxLayout(central)
         main_layout.setContentsMargins(0, 0, 0, 0)
@@ -133,10 +142,10 @@ class TouchFlowMainWindow(QMainWindow):
         header_layout.addWidget(seg_frame)
         main_layout.addWidget(header)
 
-        # 2. Conflict Alert Banner (discreet, clean)
+        # 2. Conflict Alert Banner (discreet, clean glass)
         self.conflict_banner = QFrame()
         self.conflict_banner.setStyleSheet(
-            "background-color: #382405; border-bottom: 1px solid #ff9f0a; padding: 8px 20px;"
+            "background-color: rgba(65, 40, 10, 0.75); border-bottom: 1px solid rgba(255, 159, 10, 0.4); padding: 8px 20px;"
         )
         cb_layout = QHBoxLayout(self.conflict_banner)
         cb_layout.setContentsMargins(16, 6, 16, 6)
@@ -197,38 +206,67 @@ class TouchFlowMainWindow(QMainWindow):
         self.scroll_area.setWidget(self.scroll_content)
 
         left_box.addWidget(self.scroll_area, 1)
-        body_layout.addLayout(left_box, 11)
+        body_layout.addLayout(left_box, 15)
 
-        # Right Column (Hero Trackpad Preview)
+        # Right Column (Hero Trackpad Preview - Compact & Elegant)
         right_box = QVBoxLayout()
-        right_box.setSpacing(12)
+        right_box.setSpacing(10)
 
         preview_header = QLabel("Tactile Preview")
-        preview_header.setFont(QFont("-apple-system", 12, QFont.Bold))
+        preview_header.setFont(QFont("-apple-system", 11, QFont.Bold))
         preview_header.setStyleSheet("color: #f5f5f7;")
         right_box.addWidget(preview_header)
 
         self.canvas = TouchpadCanvas()
-        right_box.addWidget(self.canvas, 1)
+        right_box.addWidget(self.canvas)
 
-        # Quick Tip Card
-        tip_card = QFrame()
-        tip_card.setStyleSheet(
-            "background-color: #252528; border: 1px solid #333336; border-radius: 10px; padding: 12px;"
+        # Tracking Speed / Sensitivity Slider Card (macOS Trackpad feature)
+        speed_card = QFrame()
+        speed_card.setStyleSheet(
+            "background-color: #252528; border: 1px solid #333336; border-radius: 10px; padding: 10px 14px;"
         )
-        tip_layout = QVBoxLayout(tip_card)
-        tip_layout.setSpacing(4)
-        tip_title = QLabel("💡 Quick Gesture Tip")
-        tip_title.setFont(QFont("-apple-system", 10, QFont.Bold))
-        tip_title.setStyleSheet("color: #0a84ff;")
-        tip_desc = QLabel("Hover or select any gesture in the list to inspect its tactile trajectory.")
-        tip_desc.setFont(QFont("-apple-system", 9))
-        tip_desc.setStyleSheet("color: #86868b;")
-        tip_layout.addWidget(tip_title)
-        tip_layout.addWidget(tip_desc)
-        right_box.addWidget(tip_card)
+        sc_layout = QVBoxLayout(speed_card)
+        sc_layout.setSpacing(6)
+        
+        sc_title_layout = QHBoxLayout()
+        sc_lbl = QLabel("Tracking Speed")
+        sc_lbl.setFont(QFont("-apple-system", 10, QFont.Bold))
+        sc_lbl.setStyleSheet("color: #f5f5f7;")
+        self.sc_val_lbl = QLabel("Normal")
+        self.sc_val_lbl.setFont(QFont("-apple-system", 9))
+        self.sc_val_lbl.setStyleSheet("color: #0a84ff; font-weight: 600;")
+        sc_title_layout.addWidget(sc_lbl)
+        sc_title_layout.addStretch()
+        sc_title_layout.addWidget(self.sc_val_lbl)
+        sc_layout.addLayout(sc_title_layout)
 
-        body_layout.addLayout(right_box, 9)
+        self.speed_slider = QSlider(Qt.Horizontal)
+        self.speed_slider.setRange(1, 5)
+        self.speed_slider.setValue(3)
+        self.speed_slider.setStyleSheet("""
+            QSlider::groove:horizontal { height: 4px; background: #3a3a3c; border-radius: 2px; }
+            QSlider::sub-page:horizontal { background: #0a84ff; border-radius: 2px; }
+            QSlider::handle:horizontal { background: #ffffff; width: 14px; margin-top: -5px; margin-bottom: -5px; border-radius: 7px; }
+        """)
+        self.speed_slider.valueChanged.connect(self._on_speed_changed)
+        sc_layout.addWidget(self.speed_slider)
+
+        sc_ticks = QHBoxLayout()
+        slow_lbl = QLabel("Slow")
+        slow_lbl.setFont(QFont("-apple-system", 8))
+        slow_lbl.setStyleSheet("color: #86868b;")
+        fast_lbl = QLabel("Fast")
+        fast_lbl.setFont(QFont("-apple-system", 8))
+        fast_lbl.setStyleSheet("color: #86868b;")
+        sc_ticks.addWidget(slow_lbl)
+        sc_ticks.addStretch()
+        sc_ticks.addWidget(fast_lbl)
+        sc_layout.addLayout(sc_ticks)
+
+        right_box.addWidget(speed_card)
+        right_box.addStretch()
+
+        body_layout.addLayout(right_box, 7)
         main_layout.addWidget(body_widget, 1)
 
         # 4. macOS Bottom Action Bar
@@ -345,6 +383,19 @@ class TouchFlowMainWindow(QMainWindow):
         card.duplicate_requested.connect(self._on_duplicate_card)
         card.delete_requested.connect(self._on_delete_card)
         return card
+
+    def _on_speed_changed(self, val: int):
+        speed_map = {1: "Very Slow", 2: "Slow", 3: "Normal", 4: "Fast", 5: "Ultra Fast"}
+        self.sc_val_lbl.setText(speed_map.get(val, "Normal"))
+        # Update gesture sensitivity config
+        try:
+            cfg_path = Path.home() / ".config" / "gesturesmanger.json"
+            cfg_path.parent.mkdir(parents=True, exist_ok=True)
+            import json
+            data = {"swipe_threshold": str((5 - val) * 10), "timeout": str(1.0 + (val * 0.2))}
+            cfg_path.write_text(json.dumps(data), encoding="utf-8")
+        except Exception:
+            pass
 
     def _on_filter_changed(self, category: str):
         self.current_filter_category = category

@@ -23,7 +23,8 @@ class TouchpadCanvas(QWidget):
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        self.setMinimumSize(360, 260)
+        self.setMinimumSize(240, 170)
+        self.setMaximumWidth(320)
 
         # State
         self.active_gesture_type = "swipe"  # swipe, pinch, hold
@@ -87,14 +88,14 @@ class TouchpadCanvas(QWidget):
         shadow_path.addRoundedRect(shadow_rect, 18, 18)
         painter.fillPath(shadow_path, QColor(0, 0, 0, 80))
 
-        # 2. Aluminum Outer Bezel (Space Gray)
+        # 2. Aluminum Outer Bezel (Space Gray Glass)
         bezel_path = QPainterPath()
         bezel_path.addRoundedRect(pad_rect, 18, 18)
         bezel_gradient = QLinearGradient(pad_rect.topLeft(), pad_rect.bottomLeft())
-        bezel_gradient.setColorAt(0.0, QColor(48, 48, 54))
-        bezel_gradient.setColorAt(1.0, QColor(28, 28, 32))
+        bezel_gradient.setColorAt(0.0, QColor(55, 58, 68, 200))
+        bezel_gradient.setColorAt(1.0, QColor(30, 32, 38, 200))
         painter.fillPath(bezel_path, bezel_gradient)
-        painter.strokePath(bezel_path, QPen(QColor(70, 70, 78), 1.2))
+        painter.strokePath(bezel_path, QPen(QColor(255, 255, 255, 30), 1.2))
 
         # 3. Inner Frosted Glass Touchpad Surface
         inner_margin = 4.0
@@ -108,10 +109,18 @@ class TouchpadCanvas(QWidget):
         surface_path.addRoundedRect(surface_rect, 14, 14)
 
         surface_gradient = QLinearGradient(surface_rect.topLeft(), surface_rect.bottomRight())
-        surface_gradient.setColorAt(0.0, QColor(34, 34, 38))
-        surface_gradient.setColorAt(1.0, QColor(24, 24, 28))
+        surface_gradient.setColorAt(0.0, QColor(36, 38, 46, 210))
+        surface_gradient.setColorAt(1.0, QColor(22, 24, 28, 220))
         painter.fillPath(surface_path, surface_gradient)
-        painter.strokePath(surface_path, QPen(QColor(50, 50, 56), 1.0))
+
+        # Glass Specular Sheen
+        glass_sheen = QLinearGradient(surface_rect.topLeft(), surface_rect.center())
+        glass_sheen.setColorAt(0.0, QColor(255, 255, 255, 22))
+        glass_sheen.setColorAt(0.5, QColor(255, 255, 255, 6))
+        glass_sheen.setColorAt(1.0, QColor(255, 255, 255, 0))
+        painter.fillPath(surface_path, glass_sheen)
+
+        painter.strokePath(surface_path, QPen(QColor(255, 255, 255, 20), 1.0))
 
         # 4. Subtle Bottom Click Zone Divider Line
         center_x = surface_rect.center().x()
