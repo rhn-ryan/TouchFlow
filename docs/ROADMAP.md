@@ -1,4 +1,4 @@
-# TuxGestures Implementation Roadmap
+# TouchFlow Implementation Roadmap
 
 ## Phase 1: Hardware & Desktop Environment Core
 - [x] Workspace & Python environment initialization.

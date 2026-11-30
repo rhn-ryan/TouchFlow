@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "tux-gestures"
+name = "touch-flow"
 version = "0.1.0"
 description = "Universal, intuitive Linux multi-touch gesture manager supporting KDE Wayland, libinput, and X11"
 readme = "README.md"
@@ -12,7 +12,7 @@ license = "GPL-3.0-or-later"
 authors = [
     { name = "Rehan Mansoori", email = "rhn-ryan@users.noreply.github.com" },
 ]
-keywords = ["linux", "gestures", "touchpad", "libinput", "wayland", "kde", "kwin"]
+keywords = ["linux", "gestures", "touchpad", "libinput", "wayland", "kde", "kwin", "touchflow"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: X11 Applications :: Qt",
@@ -36,15 +36,15 @@ dev = [
 ]
 
 [project.scripts]
-tux-gestures = "tux_gestures.main:main"
+touch-flow = "touch_flow.main:main"
 
 [project.urls]
-Homepage = "https://github.com/rhn-ryan/TuxGestures"
-Repository = "https://github.com/rhn-ryan/TuxGestures.git"
-Issues = "https://github.com/rhn-ryan/TuxGestures/issues"
+Homepage = "https://github.com/rhn-ryan/TouchFlow"
+Repository = "https://github.com/rhn-ryan/TouchFlow.git"
+Issues = "https://github.com/rhn-ryan/TouchFlow/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["tux_gestures"]
+packages = ["touch_flow"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

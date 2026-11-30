@@ -1,8 +1,8 @@
-# TuxGestures Architecture Specification
+# TouchFlow Architecture Specification
 
 ## 1. System Architecture Overview
 
-TuxGestures decouples gesture management into three distinct layers:
+TouchFlow decouples gesture management into three distinct layers:
 1. **Sensors & Platform Layer**: Hardware touchpad detection (`/proc/bus/input/devices`, `libinput`), environment detection (`XDG_CURRENT_DESKTOP`, `XDG_SESSION_TYPE`), and permission checks.
 2. **Backend Engine Layer**: Interchangeable drivers for desktop environments (KDE KWin Wayland via `inputactions`, generic libinput user daemons, and legacy X11).
 3. **Ergonomic Presentation Layer**: PySide6 user interface featuring real-time touchpad visualization, preset managers, conflict inspectors, and shortcut binders.

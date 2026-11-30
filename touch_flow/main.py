@@ -1,7 +1,7 @@
 import sys
 
 def main() -> int:
-    print("TuxGestures starting...")
+    print("TouchFlow starting...")
     return 0
 
 if __name__ == "__main__":

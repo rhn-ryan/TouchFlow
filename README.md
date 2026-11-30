@@ -1,4 +1,4 @@
-# TuxGestures
+# TouchFlow
 
 Universal, modern, and intuitive multi-touch gesture manager for Linux desktops.
 
