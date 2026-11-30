@@ -115,6 +115,7 @@ def detect_desktop_environment() -> DesktopEnvironment:
     desktop = "Unknown"
     lower_xdg = xdg_desktop.lower()
     lower_session = session_desktop.lower()
+    combined = f"{lower_xdg}:{lower_session}"
 
     if "kde" in lower_xdg or "plasma" in lower_xdg or "kde" in lower_session or "plasma" in lower_session:
         # If explicitly set to another desktop in XDG_CURRENT_DESKTOP, honor that
@@ -130,7 +131,7 @@ def detect_desktop_environment() -> DesktopEnvironment:
             desktop = "Cinnamon"
         else:
             desktop = "KDE"
-    elif "gnome" in lower_xdg:
+    elif "gnome" in combined:
         desktop = "GNOME"
     elif "hyprland" in combined:
         desktop = "Hyprland"

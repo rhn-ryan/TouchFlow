@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QMainWindow,
@@ -350,4 +351,33 @@ class TouchFlowMainWindow(QMainWindow):
         self.status_lbl.setText("Reverted to current system configuration.")
 
     def _on_save_as(self):
-        QMessageBox.information(self, "Profile Save", "Custom profile saved to ~/.config/touchflow/profiles/")
+        name, ok = QInputDialog.getText(
+            self,
+            "Save Custom Profile",
+            "Enter profile name:",
+            text=f"{self.current_profile.name} (Custom)",
+        )
+        if not ok or not name.strip():
+            return
+
+        rules = self._collect_rules_from_ui()
+        profile = GestureProfile(
+            name=name.strip(),
+            description="User saved profile",
+            rules=rules,
+            is_preset=False,
+        )
+        if self.profile_manager.save_profile(profile):
+            self.current_profile = profile
+            self._populate_presets()
+            idx = self.preset_combo.findText(f"Preset: {profile.name}")
+            if idx >= 0:
+                self.preset_combo.setCurrentIndex(idx)
+            self.status_lbl.setText(f"Profile '{profile.name}' saved successfully.")
+            QMessageBox.information(
+                self,
+                "Profile Saved",
+                f"Profile '{profile.name}' has been saved to ~/.config/touchflow/profiles/",
+            )
+        else:
+            QMessageBox.critical(self, "Error", "Failed to save profile to disk.")

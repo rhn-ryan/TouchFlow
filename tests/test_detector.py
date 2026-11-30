@@ -68,3 +68,10 @@ def test_detect_desktop_environment(monkeypatch):
     env_gnome = detect_desktop_environment()
     assert env_gnome.desktop == "GNOME"
     assert env_gnome.session_type == "x11"
+
+    for dt in ["Hyprland", "Sway", "XFCE", "Cinnamon"]:
+        monkeypatch.setenv("XDG_CURRENT_DESKTOP", dt)
+        monkeypatch.setenv("XDG_SESSION_DESKTOP", dt.lower())
+        monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
+        env_other = detect_desktop_environment()
+        assert env_other.desktop == dt
