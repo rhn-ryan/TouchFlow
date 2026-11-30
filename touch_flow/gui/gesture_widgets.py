@@ -136,7 +136,7 @@ class GestureRuleCard(QFrame):
 
         self.title_text = format_gesture_title(self.gesture_type, self.fingers, self.direction)
         title_lbl = QLabel(self.title_text)
-        title_lbl.setFont(QFont("-apple-system", 11, QFont.Bold))
+        title_lbl.setFont(QFont("Noto Sans", 11, QFont.Bold))
         title_lbl.setStyleSheet("color: #f5f5f7;")
 
         sub_text = f"{self.fingers}-finger {self.gesture_type}"
@@ -145,7 +145,7 @@ class GestureRuleCard(QFrame):
         if self.instant:
             sub_text += " • instant"
         subtitle_lbl = QLabel(sub_text.capitalize())
-        subtitle_lbl.setFont(QFont("-apple-system", 9))
+        subtitle_lbl.setFont(QFont("Noto Sans", 9))
         subtitle_lbl.setStyleSheet("color: #86868b;")
 
         text_layout.addWidget(title_lbl)
@@ -155,7 +155,7 @@ class GestureRuleCard(QFrame):
         # 3. Action Picker Combo
         self.combo = QComboBox()
         self.combo.setMinimumWidth(150)
-        self.combo.setMaximumWidth(210)
+        self.combo.setMaximumWidth(200)
         populate_categorized_combo(self.combo)
         set_combo_action(self.combo, action)
         self.combo.currentIndexChanged.connect(self._on_combo_changed)
@@ -163,21 +163,21 @@ class GestureRuleCard(QFrame):
 
         # 4. Custom Action Button
         self.custom_btn = QPushButton("⚙")
+        self.custom_btn.setProperty("class", "iconBtn")
         self.custom_btn.setToolTip("Configure custom shell command, D-Bus, or keyboard shortcut...")
-        self.custom_btn.setFixedWidth(32)
         self.custom_btn.clicked.connect(self._on_custom_clicked)
         layout.addWidget(self.custom_btn)
 
         # 5. Duplicate & Delete Actions
-        self.dup_btn = QPushButton("⎘")
+        self.dup_btn = QPushButton("⧉")
+        self.dup_btn.setProperty("class", "iconBtn")
         self.dup_btn.setToolTip("Duplicate gesture rule")
-        self.dup_btn.setFixedWidth(26)
         self.dup_btn.clicked.connect(lambda: self.duplicate_requested.emit(self))
         layout.addWidget(self.dup_btn)
 
-        self.del_btn = QPushButton("✕")
+        self.del_btn = QPushButton("×")
+        self.del_btn.setProperty("class", "iconBtn")
         self.del_btn.setToolTip("Delete gesture rule")
-        self.del_btn.setFixedWidth(26)
         self.del_btn.clicked.connect(lambda: self.delete_requested.emit(self))
         layout.addWidget(self.del_btn)
 

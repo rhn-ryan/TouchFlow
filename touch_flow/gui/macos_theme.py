@@ -4,12 +4,12 @@ MACOS_DARK_QSS = """
 QMainWindow {
     background-color: rgba(20, 22, 28, 0.78);
     color: #f5f5f7;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    font-family: "Noto Sans", "Cantarell", "DejaVu Sans", "Segoe UI", sans-serif;
 }
 
 QWidget {
     color: #f5f5f7;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    font-family: "Noto Sans", "Cantarell", "DejaVu Sans", "Segoe UI", sans-serif;
 }
 
 QWidget#centralWidget {
@@ -123,9 +123,22 @@ QPushButton {
     color: #f5f5f7;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
-    padding: 7px 15px;
+    padding: 6px 12px;
     font-size: 12px;
     font-weight: 500;
+}
+
+QPushButton.iconBtn {
+    padding: 0px;
+    margin: 0px;
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 28px;
+    max-height: 28px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: center;
 }
 
 QPushButton:hover {

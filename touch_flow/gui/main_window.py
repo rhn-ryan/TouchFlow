@@ -97,14 +97,14 @@ class TouchFlowMainWindow(QMainWindow):
         title_box = QVBoxLayout()
         title_box.setSpacing(1)
         title_lbl = QLabel("Trackpad & Gestures")
-        title_lbl.setFont(QFont("-apple-system", 15, QFont.Bold))
+        title_lbl.setFont(QFont("Noto Sans", 15, QFont.Bold))
         title_lbl.setStyleSheet("color: #f5f5f7;")
 
         tp_name = self.touchpads[0].name if self.touchpads else "Precision Touchpad"
         if len(tp_name) > 30:
             tp_name = tp_name[:28] + "..."
         subtitle_lbl = QLabel(f"{tp_name} • {self.desktop_env.details}")
-        subtitle_lbl.setFont(QFont("-apple-system", 10))
+        subtitle_lbl.setFont(QFont("Noto Sans", 10))
         subtitle_lbl.setStyleSheet("color: #86868b;")
         title_box.addWidget(title_lbl)
         title_box.addWidget(subtitle_lbl)
@@ -177,7 +177,7 @@ class TouchFlowMainWindow(QMainWindow):
         top_filter_bar.setSpacing(8)
 
         pf_lbl = QLabel("Profile:")
-        pf_lbl.setFont(QFont("-apple-system", 11, QFont.Medium))
+        pf_lbl.setFont(QFont("Noto Sans", 11, QFont.Medium))
         pf_lbl.setStyleSheet("color: #86868b;")
         top_filter_bar.addWidget(pf_lbl)
 
@@ -213,7 +213,7 @@ class TouchFlowMainWindow(QMainWindow):
         right_box.setSpacing(10)
 
         preview_header = QLabel("Tactile Preview")
-        preview_header.setFont(QFont("-apple-system", 11, QFont.Bold))
+        preview_header.setFont(QFont("Noto Sans", 11, QFont.Bold))
         preview_header.setStyleSheet("color: #f5f5f7;")
         right_box.addWidget(preview_header)
 
@@ -230,10 +230,10 @@ class TouchFlowMainWindow(QMainWindow):
         
         sc_title_layout = QHBoxLayout()
         sc_lbl = QLabel("Tracking Speed")
-        sc_lbl.setFont(QFont("-apple-system", 10, QFont.Bold))
+        sc_lbl.setFont(QFont("Noto Sans", 10, QFont.Bold))
         sc_lbl.setStyleSheet("color: #f5f5f7;")
         self.sc_val_lbl = QLabel("Normal")
-        self.sc_val_lbl.setFont(QFont("-apple-system", 9))
+        self.sc_val_lbl.setFont(QFont("Noto Sans", 9))
         self.sc_val_lbl.setStyleSheet("color: #0a84ff; font-weight: 600;")
         sc_title_layout.addWidget(sc_lbl)
         sc_title_layout.addStretch()
@@ -253,10 +253,10 @@ class TouchFlowMainWindow(QMainWindow):
 
         sc_ticks = QHBoxLayout()
         slow_lbl = QLabel("Slow")
-        slow_lbl.setFont(QFont("-apple-system", 8))
+        slow_lbl.setFont(QFont("Noto Sans", 8))
         slow_lbl.setStyleSheet("color: #86868b;")
         fast_lbl = QLabel("Fast")
-        fast_lbl.setFont(QFont("-apple-system", 8))
+        fast_lbl.setFont(QFont("Noto Sans", 8))
         fast_lbl.setStyleSheet("color: #86868b;")
         sc_ticks.addWidget(slow_lbl)
         sc_ticks.addStretch()
@@ -277,7 +277,7 @@ class TouchFlowMainWindow(QMainWindow):
         bb_layout.setSpacing(10)
 
         self.status_lbl = QLabel("Ready")
-        self.status_lbl.setFont(QFont("-apple-system", 10))
+        self.status_lbl.setFont(QFont("Noto Sans", 10))
         self.status_lbl.setStyleSheet("color: #86868b;")
         bb_layout.addWidget(self.status_lbl)
 

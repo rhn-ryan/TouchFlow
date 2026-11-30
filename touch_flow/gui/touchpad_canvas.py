@@ -199,6 +199,6 @@ class TouchpadCanvas(QWidget):
         painter.strokePath(pill_path, QPen(QColor(255, 255, 255, 25), 1.0))
 
         painter.setPen(QColor(235, 235, 240))
-        font = QFont("-apple-system", 10, QFont.Medium)
+        font = QFont("Noto Sans", 10, QFont.Medium)
         painter.setFont(font)
         painter.drawText(pill_rect, Qt.AlignCenter, header_text)
