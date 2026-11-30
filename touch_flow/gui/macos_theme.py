@@ -93,8 +93,8 @@ QComboBox {
     color: #f5f5f7;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
-    padding: 6px 14px;
-    font-size: 12px;
+    padding: 5px 20px 5px 8px;
+    font-size: 11.5px;
 }
 
 QComboBox:hover {

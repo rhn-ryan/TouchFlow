@@ -158,10 +158,12 @@ class GestureRuleCard(QFrame):
 
         # 3. Action Picker Combo (strictly fixed width across all rows)
         self.combo = QComboBox()
-        self.combo.setFixedWidth(190)
+        self.combo.setFixedWidth(205)
         populate_categorized_combo(self.combo)
         set_combo_action(self.combo, action)
+        self.combo.setToolTip(self.combo.currentText())
         self.combo.currentIndexChanged.connect(self._on_combo_changed)
+        self.combo.currentIndexChanged.connect(lambda: self.combo.setToolTip(self.combo.currentText()))
         layout.addWidget(self.combo)
 
         # 4. Custom Action Button (Edit)
